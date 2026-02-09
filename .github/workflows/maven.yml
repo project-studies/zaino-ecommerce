@@ -1,0 +1,49 @@
+name: CI/CD Pipeline - Zaino Monorepo
+
+on:
+  push:
+    branches: [ "main", "develop", "feature/**" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Baixa o código do repositório
+      - name: Checkout do Código
+        uses: actions/checkout@v3
+
+      # 2. Configura o Java 17 (compatível com sua versão 21 também)
+      - name: Configurar JDK
+        uses: actions/setup-java@v3
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # 3. O GRANDE TRUNFO: Roda o Maven na Raiz (Parent POM)
+      # Isso compila o pai e TODOS os microsserviços filhos automaticamente.
+      - name: Build com Maven (Monorepo)
+        run: mvn clean package -DskipTests=false
+
+      # 4. (Opcional) Docker Build & Push - Só roda na branch main
+      # Aqui a gente aponta especificamente para a pasta do serviço que queremos empacotar
+      - name: Login no Docker Hub
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build e Push da Imagem (API Zaino)
+        if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v4
+        with:
+          # Define o contexto na pasta do serviço específico
+          context: ./services/api-zaino
+          # Aponta onde está o Dockerfile
+          file: ./services/api-zaino/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/zaino-backend:latest

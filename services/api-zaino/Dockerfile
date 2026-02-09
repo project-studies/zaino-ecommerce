@@ -1,15 +1,13 @@
 # services/api-zaino/Dockerfile
 
-# Stage 1: Build
-FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /app
-COPY . .
-RUN chmod +x ./mvnw
-RUN ./mvnw clean package -DskipTests
+# Usamos apenas a imagem leve para rodar o Java (sem Maven!)
+FROM eclipse-temurin:21-jre-alpine
 
-# Stage 2: Runtime
-FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+
+# Copia o .jar que O GITHUB ACTIONS já gerou antes
+COPY target/*.jar app.jar
+
 EXPOSE 8080
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

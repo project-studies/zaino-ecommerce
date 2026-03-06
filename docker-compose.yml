@@ -17,11 +17,14 @@ services:
     image: rabbitmq:3-management
     container_name: rabbitmq-broker
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "5672:5672"    # Porta AMQP
+      - "15672:15672"  # Interface Web
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_DEFAULT_VHOST: zaino
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     networks:
       - dev-network
 
@@ -35,7 +38,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://pg-docker:5432/${POSTGRES_DB}
       - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
       - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
-      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_HOST=rabbitmq # ← Aponta para o service acima
       - SPRING_RABBITMQ_USERNAME=${RABBITMQ_DEFAULT_USER}
       - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_DEFAULT_PASS}
     depends_on:
@@ -60,6 +63,7 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
 
 networks:
   dev-network:
